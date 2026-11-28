@@ -12,14 +12,14 @@ Small, polished, browser-based first-person gun *simulation* (not a campaign: no
 ## Code map (target; keep it true when you add files)
 - `index.html` — loads `src/vendor/boot.js` first (in-app browser stubs, `--vh100`, safe areas, `Boot.guard/loop/onPause`), then `src/main.js`.
 - `src/main.js` — boot, game loop, state (menu / playing / paused).
-- `src/core/` — `settings.js` (4 graphics tiers + persisted prefs), `input.js` (keyboard/mouse/pointer-lock + multi-touch), `time.js`.
+- `src/core/` — `settings.js` (4 graphics tiers + persisted prefs), `input.js` (keyboard/mouse/pointer-lock + multi-touch), `spring.js` (damped springs, value noise).
 - `src/render/` — `renderer.js` (renderer, lights, shadows), `post.js` (composer), `bodycam-shader.js` (lens pass).
 - `src/world/` — `physics.js` (Rapier world, collider↔mesh registry), `props/*.js` (one file per prop type, registered in `props/index.js`), `maps/*.js` (one file per map, registered in `maps/index.js`).
 - `src/player/` — `controller.js` (kinematic character controller), `camrig.js` (chest camera, bob, shake, lean).
 - `src/weapon/` — `pistol-model.js`, `arms-model.js`, `viewmodel.js` (sway, recoil springs, slide, reload), `fire.js` (hitscan, impacts).
 - `src/fx/` — `muzzle.js`, `casings.js`, `impacts.js`, `particles.js`.
 - `src/audio/` — `audio.js` (context, buses, limiter), `synth.js` (gunshot etc.), `reverb.js`.
-- `src/ui/` — `menu.js`, `hud.js`, `settings-sheet.js`, `touch-controls.js`; `src/styles/tokens.css` + per-screen CSS.
+- `src/ui/` — `menu.js`, `hud.js`, `settings-sheet.js`, `touch-controls.js`, `debug-panel.js` (`?debug` live config editor); `src/styles/tokens.css` + per-screen CSS.
 
 ## Hard rules
 - Read `docs/spec/feel.md` before touching camera/weapon/audio; numbers there are the source of truth. Tweak only with a note in PROGRESS.

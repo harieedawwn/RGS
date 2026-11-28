@@ -3,8 +3,8 @@ import * as THREE from 'three';
 
 export const MOVE_CFG = {
   radius: 0.3, halfHeight: 0.575, offset: 0.02, autostepH: 0.32, autostepW: 0.2, snap: 0.3, maxSlope: Math.PI / 4,
-  walk: 2.7, run: 4.4, accel: 14, decel: 18, gravity: -9.81, mass: 80, eye: 1.36,
-  pitchLimit: 1.45, pushScale: 1,
+  walk: 2.7, run: 4.4, accel: 14, decel: 18, gravity: -9.81, mass: 80,
+  pitchLimit: 80 * Math.PI / 180, pushScale: 1,
 };
 
 export function createPlayer(phys, spawn) {
@@ -19,17 +19,17 @@ export function createPlayer(phys, spawn) {
   ctl.setApplyImpulsesToDynamicBodies(true);
   ctl.setCharacterMass(c.mass);
   const p = { yaw: spawn.yaw || 0, pitch: 0, vel: new THREE.Vector3(), grounded: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vy: 0 };
-  const want = new THREE.Vector3(), mv = { x: 0, y: 0, z: 0 };
+  const want = new THREE.Vector3(), _dv = new THREE.Vector3(), mv = { x: 0, y: 0, z: 0 };
   const feet = c.halfHeight + c.radius + c.offset;
 
   function look(dx, dy) {
     p.yaw -= dx; p.pitch = Math.max(-c.pitchLimit, Math.min(c.pitchLimit, p.pitch - dy));
   }
   function step(dt, input) {
-    const sp = input.run ? c.run : c.walk, s = Math.sin(p.yaw), co = Math.cos(p.yaw);
+    const sp = (input.run ? c.run : c.walk) * (input.speedMul ?? 1), s = Math.sin(p.yaw), co = Math.cos(p.yaw);
     let ix = input.moveX, iy = input.moveY; const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
     want.set((ix * co - iy * s) * sp, 0, (-ix * s - iy * co) * sp);
-    const dv = want.clone().sub(new THREE.Vector3(p.vel.x, 0, p.vel.z)), dl = dv.length();
+    const dv = _dv.set(want.x - p.vel.x, 0, want.z - p.vel.z), dl = dv.length();
     const rate = (want.lengthSq() > p.vel.lengthSq() * 0.0001 + 1e-6 && l > 0 ? c.accel : c.decel) * dt;
     if (dl > rate) dv.multiplyScalar(rate / dl);
     p.vel.x += dv.x; p.vel.z += dv.z;
@@ -46,11 +46,6 @@ export function createPlayer(phys, spawn) {
     if (Math.abs(m.z - mv.z) > 1e-4) p.vel.z = m.z / dt;
     p.pos.set(t.x + m.x, t.y + m.y - feet, t.z + m.z);
   }
-  function applyCamera(cam, alpha) {
-    // pos is the foot position after the last step; use the body translation for interpolation target
-    cam.position.set(p.prev.x + (p.pos.x - p.prev.x) * alpha, p.prev.y + (p.pos.y - p.prev.y) * alpha + c.eye, p.prev.z + (p.pos.z - p.prev.z) * alpha);
-    cam.rotation.set(p.pitch, p.yaw, 0);
-  }
   p.pos.set(spawn.x, spawn.y, spawn.z); p.prev.copy(p.pos);
-  return Object.assign(p, { step, look, applyCamera, body });
+  return Object.assign(p, { step, look, body, collider: col });
 }

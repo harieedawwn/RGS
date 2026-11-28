@@ -4,7 +4,7 @@ import { TIER } from '../core/settings.js';
 export const RENDER_CFG = {
   sun: { color: 0xfff4e6, intensity: 2.6, pos: [8, 14, 6], area: 22 },
   hemi: { sky: 0xdfe8f2, ground: 0xb9b3a8, intensity: 0.9 },
-  sky: 0xdfe5ea, exposure: 1.0, fov: 72,
+  sky: 0xdfe5ea, exposure: 1.0, fov: 78, near: 0.02, far: 120,
 };
 
 export function createRenderer(canvas) {
@@ -16,7 +16,7 @@ export function createRenderer(canvas) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(RENDER_CFG.sky);
   scene.fog = new THREE.Fog(RENDER_CFG.sky, TIER.fog[0], TIER.fog[1]);
-  const camera = new THREE.PerspectiveCamera(RENDER_CFG.fov, 1, 0.03, 200);
+  const camera = new THREE.PerspectiveCamera(RENDER_CFG.fov, 1, RENDER_CFG.near, RENDER_CFG.far);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
   const c = RENDER_CFG;

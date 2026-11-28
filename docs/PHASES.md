@@ -18,7 +18,7 @@ Done when:
 Model: Sonnet 5.5 · medium — spec rõ, phần lớn là lắp thư viện
 Deploy: yes · Screenshots: ≤3
 
-## P2 · Súng, tay, camera bodycam, nghiêng người [TODO]
+## P2 · Súng, tay, camera bodycam, nghiêng người [DONE]
 Read: docs/spec/feel.md#camera #lean #pistol #arms #viewmodel #10, CLAUDE.md
 Do:
 - `weapon/pistol-model.js` (separate parts + sockets), `weapon/arms-model.js` (gloves, sleeves, fingers, analytic 2-bone IK to sockets).

@@ -1,0 +1,7 @@
+.dbg { position: fixed; top: var(--sp-2); left: var(--sp-2); z-index: 20; width: min(300px, calc(100vw - 2 * var(--sp-2))); max-height: calc(var(--vh100, 100vh) - 2 * var(--sp-2));
+  overflow: auto; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-btn); padding: var(--sp-2); font-size: 12px; }
+.dbg summary { font: 600 14px/1.6 var(--font-display); cursor: pointer; }
+.dbg-fps { font: 600 13px/1.4 var(--font-display); margin-bottom: var(--sp-1); }
+.dbg-row { display: grid; grid-template-columns: 1fr 84px; gap: var(--sp-2); align-items: center; padding: 1px 0; }
+.dbg-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbg-row input { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; background: var(--paper); color: var(--ink); }
