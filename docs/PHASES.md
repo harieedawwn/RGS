@@ -95,7 +95,7 @@ Deploy: yes · Screenshots: ≤6
 
 ## P8 · Nạp đạn hoàn chỉnh + âm thanh thật [TODO]
 Read: docs/spec/feel.md#reload #audio, assets/CREDITS.md
-Needs: trimmed CC0 recordings in `public/sfx/` (manager commits them before this phase; if missing, do the reload part and mark PARTIAL).
+Has: `public/sfx/shot-ppq-1..5.m4a` (main pistol, 5 takes) and `shot-1911-1..2.m4a` (spare). Real recordings, ~1.3 s each incl. natural outdoor tail → use a lower reverb send than synth. The library has NO mechanical sounds (slide, mag, casings): keep those synthesized.
 Do: full reload animation with the left hand leaving to the belt and returning with a mag; switch shot/mechanics to recordings with variation (3+ takes, random pitch ±3 %), distance/occlusion-free simple stereo panning for impacts, keep synth fallback.
 Done when:
 - [ ] Reload reads clearly from the chest cam and matches the sound timing.

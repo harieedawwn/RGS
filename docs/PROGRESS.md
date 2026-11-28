@@ -13,4 +13,7 @@ Next: P2
 - Gotchas: boot.js must be `<script type="module">` or Vite doesn't bundle it (404). Range ceiling slab has castShadow=false so the sun lights the lane. No AO yet (P4). `core/time.js` not created (dt handled in physics.update). Walk-speed in swiftshader is low-fps; not a bug. Debug handle `window.__rgs`.
 - Left: nothing for P1. Mouse-look/pointer-lock only tested via direct state, not real mouse.
 
+## P0b · Manager · DONE
+- Added CC0 gunshot recordings to public/sfx (Walther PPQ ×5, 1911 ×2) for P8. Credits updated.
+
 Next: P2
