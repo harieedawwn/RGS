@@ -2,7 +2,7 @@
 
 One phase per session. Status: [TODO] / [DONE] / [PARTIAL]. Screenshot budget = headless captures you may take and look at (`npx playwright` + Chrome with `--use-gl=swiftshader` works in cloud sessions).
 
-## P1 · Khung, trường bắn, di chuyển vật lý [TODO]
+## P1 · Khung, trường bắn, di chuyển vật lý [DONE]
 Read: CLAUDE.md, docs/spec/world.md#physics #maps (Trường bắn), docs/spec/graphics.md#clay, docs/spec/feel.md#move, docs/spec/controls.md (PC part), src/vendor/boot.js header
 Do:
 - `index.html` (lang="vi", viewport-fit=cover, boot.js first), `vite.config.js` (`base: './'`), `src/main.js` with `Boot.guard`/`Boot.loop`, fixed-step physics + interpolation.
