@@ -40,7 +40,7 @@ export function createCamRig(phys, player, camera) {
     return Math.max(0, (hit.time_of_impact * len - c.lean.margin) / len);
   }
 
-  rig.kick = (ch, v) => { shake.v[ch] += v; };   // P3 recoil hook (camera share)
+  rig.kick = (ch, amp) => { shake.v[ch] += impulseFor(amp, c.step.omega, c.step.zeta); };   // recoil camera share (peak ≈ amp)
   rig.update = (dt, alpha, leanInput) => {
     t += dt;
     rig.aimYaw = player.yaw; rig.aimPitch = player.pitch;

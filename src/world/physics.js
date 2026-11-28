@@ -12,6 +12,7 @@ export async function createPhysics() {
   const registry = new Map();      // collider.handle -> { mesh, surface, body }
   const dynamics = [];             // { body, mesh, prev:{p,q}, home }
   let acc = 0;
+  const _ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
 
   const api = {
     RAPIER, world, registry, dynamics,
@@ -38,6 +39,12 @@ export async function createPhysics() {
       inst.mesh.position.set(t.x, t.y, t.z); inst.mesh.quaternion.set(r.x, r.y, r.z, r.w);
       return rec;
     },
+    /** surface key of whatever is under (x, y, z) within `len` m (world + props), or null */
+    surfaceBelow(x, y, z, len = 0.6) {
+      _ray.origin.x = x; _ray.origin.y = y; _ray.origin.z = z;
+      const hit = world.castRay(_ray, len, true, undefined, api.groups.player);
+      return hit ? registry.get(hit.collider.handle)?.surface ?? null : null;
+    },
     /** advance by real dt; interpolates dynamic meshes. onStep runs before each world.step */
     update(dt, onStep) {
       acc = Math.min(acc + dt, PHYS_CFG.step * PHYS_CFG.maxSub);
@@ -45,6 +52,7 @@ export async function createPhysics() {
         for (const d of dynamics) { const t = d.body.translation(), r = d.body.rotation(); d.p0.x = t.x; d.p0.y = t.y; d.p0.z = t.z; d.q0.x = r.x; d.q0.y = r.y; d.q0.z = r.z; d.q0.w = r.w; }
         onStep?.(PHYS_CFG.step);
         world.step();
+        api.afterStep?.();
         acc -= PHYS_CFG.step;
         for (const d of dynamics) if (d.body.translation().y < PHYS_CFG.killY) { d.body.setTranslation(d.home, true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); d.body.setAngvel({ x: 0, y: 0, z: 0 }, true); }
       }

@@ -33,7 +33,7 @@ Done when:
 Model: Opus 5.5 · medium — hình súng/tay và cảm giác camera là phần quyết định chất lượng
 Deploy: yes · Screenshots: ≤8
 
-## P3 · Bắn: giật, hiệu ứng, vỏ đạn, vết đạn, âm thanh [TODO]
+## P3 · Bắn: giật, hiệu ứng, vỏ đạn, vết đạn, âm thanh [DONE]
 Read: docs/spec/feel.md#viewmodel (recoil, slide) #fx #audio #reload, docs/spec/world.md#physics
 Do:
 - `weapon/fire.js` hitscan + impulses; `fx/muzzle.js`, `fx/casings.js` (pooled physics casings), `fx/impacts.js` (pooled decals + dust/chips/sparks), `fx/particles.js` (one pooled GPU-friendly system).

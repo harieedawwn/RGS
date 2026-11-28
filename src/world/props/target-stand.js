@@ -5,7 +5,7 @@ export default { id: 'target-stand', static: true, build({ R }) {
   const c = TARGET, g = new THREE.Group();
   const base = rbox(0.5, 0.05, 0.5, 0.012); base.position.y = 0.025; g.add(base);
   const post = rbox(0.05, c.postH, 0.05, 0.01); post.position.y = c.postH / 2; g.add(post);
-  const arm = rbox(0.05, 0.05, 0.12, 0.01); arm.position.set(0, c.hingeY, -0.06); g.add(arm);
+  const arm = rbox(0.05, 0.05, 0.12, 0.01); arm.position.set(0, c.hingeY, 0.06); g.add(arm);
   // paper board hangs from the arm, hinge axis = X, swings in Z
   const board = new THREE.Group();
   const sheet = rbox(c.boardW, c.boardH, c.boardT, 0.004); sheet.position.y = -c.boardH / 2; board.add(sheet);
@@ -17,7 +17,7 @@ export default { id: 'target-stand', static: true, build({ R }) {
     mesh: g,
     colliders: [R.ColliderDesc.cuboid(0.25, 0.025, 0.25).setTranslation(0, 0.025, 0), R.ColliderDesc.cuboid(0.025, c.postH / 2, 0.025).setTranslation(0, c.postH / 2, 0)],
     mass: 0, surface: 'wood',
-    hinge: { mesh: board, anchor: [0, c.hingeY, -0.12], axis: [1, 0, 0], mass: c.mass, surface: 'paper',
+    hinge: { mesh: board, anchor: [0, c.hingeY, 0.12], axis: [1, 0, 0], mass: c.mass, surface: 'paper',
       colliders: [R.ColliderDesc.cuboid(c.boardW / 2, c.boardH / 2, c.boardT / 2).setTranslation(0, -c.boardH / 2, 0)], limit: c.swing },
   };
 } };
