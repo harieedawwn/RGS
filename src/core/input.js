@@ -3,7 +3,7 @@ export const INPUT_CFG = { lookClamp: 0.5, dragScale: 1.35, dragThreshold: 6 };
 
 export function createInput(canvas, prefs) {
   const s = {
-    moveX: 0, moveY: 0, run: false, fire: false, aim: false, reload: false,
+    moveX: 0, moveY: 0, run: false, fire: false, aim: false, reload: false, reset: false, zoneReq: 0,
     lean: 0, lookX: 0, lookY: 0, locked: false, dragLook: false, playing: false,
     onUnlock: null, onPauseKey: null,
   };
@@ -35,10 +35,16 @@ export function createInput(canvas, prefs) {
       s.onPauseKey?.();
       return;
     }
+    if (!e.repeat && s.playing) {
+      if (e.code === 'KeyT') s.reset = true;
+      else if (e.code === 'Digit1') s.zoneReq = 1;
+      else if (e.code === 'Digit2') s.zoneReq = 2;
+      else if (e.code === 'Digit3') s.zoneReq = 3;
+    }
     keys.add(e.code); sync();
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); sync(); });
-  addEventListener('blur', () => { keys.clear(); s.fire = false; s.aim = false; dragBtn = -1; fireHeld = false; firePulse = 0; sync(); });
+  addEventListener('blur', () => { keys.clear(); s.fire = false; s.aim = false; s.reset = false; s.zoneReq = 0; dragBtn = -1; fireHeld = false; firePulse = 0; sync(); });
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -120,7 +126,7 @@ export function createInput(canvas, prefs) {
   s.setPlaying = (on) => {
     s.playing = !!on;
     if (!s.playing) {
-      keys.clear(); s.fire = false; s.aim = false; dragBtn = -1; fireHeld = false; firePulse = 0; sync();
+      keys.clear(); s.fire = false; s.aim = false; s.reset = false; s.zoneReq = 0; dragBtn = -1; fireHeld = false; firePulse = 0; sync();
     }
   };
   s.requestLock = () => {
@@ -138,6 +144,16 @@ export function createInput(canvas, prefs) {
     out.x = s.lookX; out.y = s.lookY; s.lookX = 0; s.lookY = 0;
     if (firePulse > 0 && --firePulse === 0 && !fireHeld) s.fire = false;
     return out;
+  };
+  s.consumeReset = () => {
+    const r = s.reset;
+    s.reset = false;
+    return r;
+  };
+  s.consumeZone = () => {
+    const z = s.zoneReq;
+    s.zoneReq = 0;
+    return z;
   };
   return s;
 }

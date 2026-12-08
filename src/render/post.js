@@ -22,17 +22,28 @@ export function stepFlashBoost(state, dt, cfg = LENS_CFG) {
   return state.boost;
 }
 
+/** Choose safe render-target pixel type: avoid HalfFloatType on software WebGL or when float color buffers are unsupported. */
+export function chooseRenderTargetType(renderer, isSoftwareGl = false) {
+  if (isSoftwareGl) return THREE.UnsignedByteType;
+  if (!renderer?.capabilities?.isWebGL2) return THREE.UnsignedByteType;
+  const gl = renderer.getContext?.();
+  if (!gl) return THREE.UnsignedByteType;
+  const floatOk = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  return floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType;
+}
+
 export function createPost(renderer, scene, camera, opts = {}) {
   const isSoftwareGl = !!opts.isSoftwareGl;
   const size = new THREE.Vector2();
   renderer.getSize(size);
   const dpr = renderer.getPixelRatio();
   const samples = renderer.capabilities.isWebGL2 && !isSoftwareGl ? 4 : 0;
+  const rtType = chooseRenderTargetType(renderer, isSoftwareGl);
 
   const rt = new THREE.WebGLRenderTarget(
     Math.max(1, Math.floor(size.x * dpr)),
     Math.max(1, Math.floor(size.y * dpr)),
-    { type: THREE.HalfFloatType, samples }
+    { type: rtType, samples }
   );
   const composer = new EffectComposer(renderer, rt);
   const renderPass = new RenderPass(scene, camera);
@@ -96,6 +107,7 @@ export function createPost(renderer, scene, camera, opts = {}) {
   return {
     composer,
     pass: lensPass,
+    rtType,
     setSize(w, h, pr) {
       composer.setPixelRatio(pr);
       composer.setSize(w, h);

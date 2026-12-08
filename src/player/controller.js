@@ -46,6 +46,16 @@ export function createPlayer(phys, spawn) {
     if (Math.abs(m.z - mv.z) > 1e-4) p.vel.z = m.z / dt;
     p.pos.set(t.x + m.x, t.y + m.y - feet, t.z + m.z);
   }
+  const tpVec = { x: 0, y: 0, z: 0 };
+  function teleport(sp) {
+    const x = sp.x || 0, y = sp.y ?? 0.1, z = sp.z || 0;
+    tpVec.x = x; tpVec.y = y + feet; tpVec.z = z;
+    body.setTranslation(tpVec, true);
+    body.setNextKinematicTranslation(tpVec);
+    p.vel.set(0, 0, 0); p.vy = 0; p.grounded = false;
+    p.yaw = sp.yaw || 0; p.pitch = sp.pitch || 0;
+    p.pos.set(x, y, z); p.prev.copy(p.pos);
+  }
   p.pos.set(spawn.x, spawn.y, spawn.z); p.prev.copy(p.pos);
-  return Object.assign(p, { step, look, body, collider: col });
+  return Object.assign(p, { step, look, teleport, body, collider: col });
 }

@@ -46,6 +46,18 @@ export function createRenderer(canvas) {
   sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.near = 1; sc.far = 60;
   sun.shadow.radius = TIER.shadowRadius; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
+  const sunOffset = new THREE.Vector3(...c.sun.pos);
+  const shadowTexel = (a * 2) / smSize;
+  let lastSunX = NaN, lastSunZ = NaN;
+  function followSun(px, pz) {
+    const sx = Math.round(px / shadowTexel) * shadowTexel;
+    const sz = Math.round(pz / shadowTexel) * shadowTexel;
+    if (sx === lastSunX && sz === lastSunZ) return;
+    lastSunX = sx; lastSunZ = sz;
+    sun.target.position.set(sx, 0, sz);
+    sun.position.set(sx + sunOffset.x, sunOffset.y, sz + sunOffset.z);
+    sun.target.updateMatrixWorld();
+  }
   const post = createPost(renderer, scene, camera, { isSoftwareGl });
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -56,5 +68,5 @@ export function createRenderer(canvas) {
     post.setSize(w, h, dpr);
   }
   addEventListener('resize', resize); resize();
-  return { renderer, scene, camera, sun, post, isSoftwareGl };
+  return { renderer, scene, camera, sun, post, isSoftwareGl, followSun };
 }

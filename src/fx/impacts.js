@@ -55,12 +55,12 @@ export function createImpacts(scene, particles) {
   return {
     decals,
     /** p: hit point (Vector3), normal: {x,y,z}, surface key, parent: mesh to stick to (dynamic prop) or null */
-    spawn(p, normal, surface, parent) {
+    spawn(p, normal, surface, parent, skipDecal = false) {
       nrm.set(normal.x, normal.y, normal.z).normalize();
       up.set(Math.abs(nrm.y) > 0.9 ? 1 : 0, Math.abs(nrm.y) > 0.9 ? 0 : 1, 0);
       t1.crossVectors(nrm, up).normalize(); t2.crossVectors(nrm, t1);
       const S = c.surface[surface] || c.surface.plaster;
-      if (surface !== 'glass') {
+      if (surface !== 'glass' && !skipDecal) {
         const d = decals[next]; next = (next + 1) % n;
         if (d.parent !== scene) scene.add(d);
         d.position.copy(p).addScaledVector(nrm, c.offset);
@@ -74,6 +74,13 @@ export function createImpacts(scene, particles) {
       const chips = S.chips ?? ri(c.chip.n);
       if (chips) burst('chip', p, surface === 'glass' ? ri([4, 8]) : chips, c.chip, colB, c.chip.size);
       if (S.sparks) burst('spark', p, ri(c.spark.n), c.spark, sparkCol, c.spark.size);
+    },
+    clear() {
+      for (let i = 0; i < decals.length; i++) {
+        const d = decals[i];
+        d.visible = false;
+        if (d.parent !== scene) scene.add(d);
+      }
     },
   };
 }

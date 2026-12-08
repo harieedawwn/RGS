@@ -84,6 +84,20 @@ export function createCamRig(phys, player, camera) {
     camera.updateProjectionMatrix();
   };
   rig.addFatigue = (amount = c.fatigue.fireBump) => { rig.fatigue = Math.min(1, rig.fatigue + amount); };
+  rig.snapToPlayer = () => {
+    dz.anchorYaw = dz.targetYaw = player.yaw;
+    dz.anchorPitch = dz.targetPitch = player.pitch;
+    yawS.reset([player.yaw, player.pitch * c.pitchShare]);
+    inertiaS.reset([0, 0]);
+    leanS.reset([0]);
+    rig.lean = 0; rig.speed = 0; rig.aimYaw = player.yaw; rig.aimPitch = player.pitch;
+    lastFoot.copy(player.pos);
+    dist = 0; lastVy = 0; lastVFwd = 0; hasVFwd = false;
+    const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+    torso.position.set(player.pos.x - sinY * c.mountFwd, player.pos.y + c.mountH, player.pos.z - cosY * c.mountFwd);
+    torso.rotation.set(player.pitch * c.pitchShare, player.yaw, 0);
+    torso.updateMatrixWorld(true);
+  };
   rig.update = (dt, alpha, leanInput, aimBlend = 0) => {
     t += dt;
     const aimE = Math.max(0, Math.min(1, aimBlend || 0));

@@ -1,10 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { barrelDistortUv, LENS_CFG } from './bodycam-shader.js';
-import { stepFlashBoost } from './post.js';
+import { stepFlashBoost, chooseRenderTargetType } from './post.js';
 import { solveEllipticalDeadzone, CAM_CFG } from '../player/camrig.js';
 
 const D2R = Math.PI / 180;
+
+test('chooseRenderTargetType falls back to UnsignedByteType on software GL or missing float extensions', () => {
+  const mkRenderer = (isWebGL2, exts = []) => ({
+    capabilities: { isWebGL2 },
+    getContext: () => ({ getExtension: (name) => (exts.includes(name) ? {} : null) }),
+  });
+
+  // Software GL always falls back to UnsignedByteType even if extensions claim support
+  assert.equal(chooseRenderTargetType(mkRenderer(true, ['EXT_color_buffer_float']), true), THREE.UnsignedByteType);
+  // WebGL1 falls back to UnsignedByteType
+  assert.equal(chooseRenderTargetType(mkRenderer(false, ['EXT_color_buffer_half_float']), false), THREE.UnsignedByteType);
+  // WebGL2 without half-float/float color buffer extension falls back to UnsignedByteType
+  assert.equal(chooseRenderTargetType(mkRenderer(true, []), false), THREE.UnsignedByteType);
+  // WebGL2 hardware GPU with either float extension uses HalfFloatType
+  assert.equal(chooseRenderTargetType(mkRenderer(true, ['EXT_color_buffer_float']), false), THREE.HalfFloatType);
+  assert.equal(chooseRenderTargetType(mkRenderer(true, ['EXT_color_buffer_half_float']), false), THREE.HalfFloatType);
+});
 
 test('barrelDistortUv keeps center fixed and all corners inside [0, 1] with zero black gaps', () => {
   const c = barrelDistortUv(0.5, 0.5, 16 / 9);

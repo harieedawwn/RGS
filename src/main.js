@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { createRenderer } from './render/renderer.js';
 import { LENS_CFG } from './render/bodycam-shader.js';
 import { createPhysics } from './world/physics.js';
+import { createDebris, DEBRIS_CFG } from './world/debris.js';
+import { PROPS, spawnProp } from './world/props/index.js';
 import { createInput } from './core/input.js';
 import { PREFS } from './core/settings.js';
 import { MAPS, DEFAULT_MAP } from './world/maps/index.js';
@@ -21,6 +23,7 @@ import { debugEnabled, createDebugPanel } from './ui/debug-panel.js';
 const Boot = window.Boot;
 const canvas = document.getElementById('view');
 const startEl = document.getElementById('start');
+const toastEl = document.getElementById('toast');
 const state = { mode: 'menu' };   // menu | playing | paused
 document.body.dataset.mode = state.mode;
 const IDLE = { moveX: 0, moveY: 0, run: false, fire: false, aim: false, reload: false, lean: 0, speedMul: 1 };
@@ -31,10 +34,14 @@ Boot.guard(async () => {
   const gfx = createRenderer(canvas);
   Boot.watchCanvas?.(canvas);
   const phys = await createPhysics();
+  const debris = createDebris(phys, gfx.scene);
   const map = MAPS[DEFAULT_MAP];
-  map.build({ scene: gfx.scene, phys, sun: gfx.sun });
-  audio.setAcoustics(map.acoustics || 'indoor-large');
+  const mapStats = map.build({ scene: gfx.scene, phys, sun: gfx.sun });
+  let currentZone = map.zones?.[0] || null;
+  let currentAcoustics = currentZone?.acoustics || map.acoustics || 'indoor-large';
+  audio.setAcoustics(currentAcoustics);
   const player = createPlayer(phys, map.spawn);
+  gfx.followSun?.(player.pos.x, player.pos.z);
   const rig = createCamRig(phys, player, gfx.camera);
   const vm = createViewmodel(phys, player, rig);
   const input = createInput(canvas, PREFS);
@@ -47,13 +54,47 @@ Boot.guard(async () => {
   phys.afterStep = () => { casings.pool.step(); mags.pool.step(); };
   const dbg = debugEnabled() ? createDebugPanel({
     camera: CAM_CFG, viewmodel: VM_CFG, arms: ARMS_CFG, lens: LENS_CFG,
-    muzzle: MUZZLE_CFG, casings: CASING_CFG, impacts: IMPACT_CFG, audio: AUDIO_CFG,
+    muzzle: MUZZLE_CFG, casings: CASING_CFG, impacts: IMPACT_CFG, debris: DEBRIS_CFG, audio: AUDIO_CFG,
   }) : null;
   const look = { x: 0, y: 0 };
   const move = { ...IDLE };
   const pv = new THREE.Vector3(), here = new THREE.Vector3();
   const onPortOpen = (port, q) => muzzle.portPuff(port, q);
-  let stepN = 0;
+  let stepN = 0, toastTimer = 0;
+  const showToast = (msg) => {
+    if (!toastEl || !msg) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+  };
+  const syncAcoustics = (z) => {
+    if (z?.acoustics && z.acoustics !== currentAcoustics) {
+      currentAcoustics = z.acoustics;
+      audio.setAcoustics(currentAcoustics);
+    }
+  };
+  const applyZone = (z, announce = false) => {
+    if (!z || z === currentZone) return;
+    currentZone = z;
+    syncAcoustics(z);
+    if (announce) showToast(z.name);
+  };
+  const teleportZone = (num) => {
+    const z = map.zones?.[num - 1];
+    if (!z) return false;
+    player.teleport(z.spawn);
+    rig.snapToPlayer();
+    gfx.followSun?.(player.pos.x, player.pos.z);
+    currentZone = z;
+    syncAcoustics(z);
+    showToast(z.name);
+    return true;
+  };
+  const resetProps = () => {
+    phys.resetAll();
+    impacts.clear();
+  };
 
   vm.onEvent = (ev) => {
     const g = vm.pistol.root;
@@ -104,19 +145,32 @@ Boot.guard(async () => {
     if (live) player.look(look.x, look.y);
     const src = live ? input : IDLE;
     move.moveX = src.moveX; move.moveY = src.moveY; move.run = src.run; move.fire = src.fire; move.aim = src.aim; move.reload = src.reload; move.speedMul = rig.speedMul;
+    const zReq = input.consumeZone();
+    if (zReq && live) teleportZone(zReq);
+    if (input.consumeReset() && live) {
+      resetProps();
+      audio.play('slideRelease', { pos: rig.torso.position });
+      showToast('Đã đặt lại vật thể');
+    }
     const alpha = phys.update(dt, (h) => player.step(h, move));
+    if (map.zoneAt) applyZone(map.zoneAt(player.pos.x, player.pos.z), live);
+    gfx.followSun?.(player.pos.x, player.pos.z);
     rig.update(dt, alpha, live ? src.lean : 0, vm.aim);
     vm.update(dt, move);
     pv.set(player.vel.x, player.vy, player.vel.z);
     casings.tickEject(dt, vm.pistol.sockets.port, vm.pistol.root, pv, onPortOpen);
-    casings.pool.update(dt); mags.pool.update(dt);
+    casings.pool.update(dt); mags.pool.update(dt); debris.update(dt);
     muzzle.update(dt);
     particles.update(dt);
     audio.setListener(rig.torso.position, rig.torso.rotation.y);
     gfx.post.render(dt);
     dbg?.tick(dt, `· lean ${rig.lean.toFixed(2)} · aim ${vm.aim.toFixed(2)} · heat ${vm.heat.toFixed(2)} · ${vm.chamber}+${vm.mag}`);
   }
-  window.__rgs = { player, phys, gfx, post: gfx.post, state, input, rig, vm, frame, audio, muzzle, casings, impacts, particles, fire }; // debug handle for tests
+  window.__rgs = {
+    player, phys, debris, PROPS, spawnProp, resetProps, map, mapStats, zones: map.zones,
+    teleportZone, getZone: () => currentZone, showToast,
+    gfx, post: gfx.post, state, input, rig, vm, frame, audio, muzzle, casings, impacts, particles, fire,
+  }; // debug handle for tests
   if (gfx.isSoftwareGl) {
     const guarded = Boot.guard(frame, 'frame');
     const gl = gfx.renderer.getContext();

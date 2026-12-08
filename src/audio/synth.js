@@ -15,6 +15,9 @@ export const SYNTH_CFG = {
   impact: { gain: 0.55, plaster: { f: 1400, q: 0.9, dur: 0.05, body: 160 }, clay: { f: 1400, q: 0.9, dur: 0.05, body: 160 }, wood: { f: 900, q: 1.2, dur: 0.06, body: 120 },
     metal: { f: 3200, q: 2, dur: 0.03, ring: [1200, 2700], ringDur: 0.2 }, glass: { f: 5200, q: 1.5, dur: 0.06, ring: [4300, 6900], ringDur: 0.12 },
     fabric: { f: 600, q: 0.7, dur: 0.04, body: 90 }, paper: { f: 2200, q: 0.8, dur: 0.035, body: 0 } },
+  glassShatter: { gain: 0.78, crashF: 4400, crashDur: 0.11, shards: 7, shardFreq: [3400, 8600], shardSpan: 0.15, shardDur: [0.05, 0.14] },
+  steelPing: { gain: 0.95, crackF: 4200, partials: [1120, 2140, 3380, 4860], decay: [0.68, 0.52, 0.36, 0.22] },
+  woodBreak: { gain: 0.82, crunchF: 1050, body: [215, 85], splinters: 4, splinterFreq: [1200, 2900] },
 };
 const db = (x) => Math.pow(10, x / 20);
 const jit = (s) => 1 + (Math.random() * 2 - 1) * s;
@@ -100,5 +103,35 @@ export const SOUNDS = {
     noise(A, out, t, { dur: s.dur, f: s.f * jit(0.08), q: s.q, tau: s.dur / 3, gain: g * 2 });
     if (s.body) tone(A, out, t, { f0: s.body * jit(0.1), f1: s.body * 0.6, dur: 0.05, tau: 0.015, gain: g * 0.8 });
     if (s.ring) for (const f of s.ring) tone(A, out, t, { f0: f * jit(0.05), dur: s.ringDur, tau: s.ringDur / 3, gain: g * 0.25 });
+  },
+  glassShatter(A, t, o) {
+    const G = SYNTH_CFG.glassShatter, out = A.out('fx', o.pos), g = G.gain * (o.gain ?? 1);
+    noise(A, out, t, { dur: G.crashDur, type: 'highpass', f: G.crashF * jit(0.08), q: 0.9, tau: 0.035, gain: g * 1.9 });
+    noise(A, out, t + 0.012, { dur: 0.09, type: 'bandpass', f: 6400 * jit(0.1), q: 1.4, tau: 0.032, gain: g * 1.35 });
+    for (let i = 0; i < G.shards; i++) {
+      const at = t + (i === 0 ? 0.002 : Math.random() * G.shardSpan);
+      const f = G.shardFreq[0] + Math.random() * (G.shardFreq[1] - G.shardFreq[0]);
+      const d = G.shardDur[0] + Math.random() * (G.shardDur[1] - G.shardDur[0]);
+      tone(A, out, at, { f0: f, f1: f * 0.97, dur: d, tau: d / 3, gain: g * (0.28 + Math.random() * 0.16) });
+    }
+  },
+  steelPing(A, t, o) {
+    const S = SYNTH_CFG.steelPing, out = A.out('fx', o.pos), p = (o.pitch ?? 1) * jit(0.035), g = S.gain * (o.gain ?? 1);
+    noise(A, out, t, { dur: 0.022, type: 'highpass', f: S.crackF * p, q: 1.2, tau: 0.008, gain: g * 1.7 });
+    for (let i = 0; i < S.partials.length; i++) {
+      const f = S.partials[i] * p * jit(0.015), d = S.decay[i];
+      tone(A, out, t, { f0: f, f1: f * 0.994, dur: d, tau: d / 3.2, gain: g * (0.42 / (1 + i * 0.55)) });
+    }
+  },
+  woodBreak(A, t, o) {
+    const W = SYNTH_CFG.woodBreak, out = A.out('fx', o.pos), crack = !!o.crack, g = W.gain * (crack ? 0.65 : 1);
+    noise(A, out, t, { dur: crack ? 0.05 : 0.095, f: W.crunchF * jit(0.12), q: 1.1, tau: 0.028, gain: g * 1.8 });
+    tone(A, out, t, { f0: W.body[0] * jit(0.08), f1: W.body[1], dur: 0.07, tau: 0.022, gain: g * 0.7 });
+    const n = crack ? 2 : W.splinters;
+    for (let i = 0; i < n; i++) {
+      const at = t + 0.006 + i * 0.014 + Math.random() * 0.01;
+      const f = W.splinterFreq[0] + Math.random() * (W.splinterFreq[1] - W.splinterFreq[0]);
+      noise(A, out, at, { dur: 0.014, f, q: 2.2, tau: 0.006, gain: g * 1.1 });
+    }
   },
 };
