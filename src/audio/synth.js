@@ -47,14 +47,33 @@ function clicks(A, t, c, pos) {
 
 export const SOUNDS = {
   shot(A, t, o) {
-    const S = SYNTH_CFG.shot, p = jit(S.jitterPitch), lv = S.level * db((Math.random() * 2 - 1) * S.jitterDb) * (o.gain ?? 1);
+    const S = SYNTH_CFG.shot, m = S.mech, sc = A.cfg?.shots;
+    const p = jit(sc?.jitterPitch ?? S.jitterPitch);
+    const jDb = sc?.jitterDb ?? S.jitterDb;
     const out = A.out('shot', o.pos, A.shotWet());
-    noise(A, out, t, { dur: S.crack.dur, type: 'highpass', f: S.crack.hp * p, q: 0.7, tau: S.crack.tau, gain: S.crack.gain * lv * 1.6, rate: p });
-    noise(A, out, t, { dur: S.body.dur, f: S.body.bp * p, q: S.body.q, tau: S.body.tau, gain: S.body.gain * lv * 2.2, rate: p });
-    tone(A, out, t, { f0: S.thump.f0 * p, f1: S.thump.f1 * p, dur: S.thump.dur, tau: S.thump.tau, gain: S.thump.gain * lv });
-    const m = S.mech, mo = A.out('mech', o.pos);
-    noise(A, mo, t + m.at, { dur: m.dur, f: m.bp * p, q: m.q, tau: m.dur / 3, gain: m.gain * 2.5 });
-    tone(A, mo, t + m.at, { f0: m.tone * p, dur: m.toneDur, tau: m.toneDur / 3, gain: m.gain });
+    const bufs = A.shotBuffers;
+    if (bufs && bufs.length > 0) {
+      let idx = (Math.random() * bufs.length) | 0;
+      if (bufs.length > 1 && idx === A.lastShotIdx) idx = (idx + 1 + ((Math.random() * (bufs.length - 1)) | 0)) % bufs.length;
+      A.lastShotIdx = idx;
+      const src = A.ctx.createBufferSource();
+      src.buffer = bufs[idx];
+      src.playbackRate.value = p;
+      const g = A.ctx.createGain();
+      g.gain.value = (sc?.gain ?? 1.55) * db((Math.random() * 2 - 1) * jDb) * (o.gain ?? 1);
+      src.connect(g).connect(out);
+      src.start(t);
+    } else {
+      const lv = S.level * db((Math.random() * 2 - 1) * jDb) * (o.gain ?? 1);
+      noise(A, out, t, { dur: S.crack.dur, type: 'highpass', f: S.crack.hp * p, q: 0.7, tau: S.crack.tau, gain: S.crack.gain * lv * 1.6, rate: p });
+      noise(A, out, t, { dur: S.body.dur, f: S.body.bp * p, q: S.body.q, tau: S.body.tau, gain: S.body.gain * lv * 2.2, rate: p });
+      tone(A, out, t, { f0: S.thump.f0 * p, f1: S.thump.f1 * p, dur: S.thump.dur, tau: S.thump.tau, gain: S.thump.gain * lv });
+    }
+    const mechAt = sc?.mechAt ?? 0.014;
+    const mo = A.out('mech', o.pos);
+    noise(A, mo, t + mechAt, { dur: m.dur, f: m.bp * p, q: m.q, tau: m.dur / 3, gain: m.gain * 2.5 });
+    tone(A, mo, t + mechAt, { f0: m.tone * p, dur: m.toneDur, tau: m.toneDur / 3, gain: m.gain });
+    A.duck?.(t);
   },
   dry(A, t, o) {
     const D = SYNTH_CFG.dry, out = A.out('mech', o.pos);

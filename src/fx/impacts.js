@@ -4,9 +4,9 @@ import { TIER } from '../core/settings.js';
 
 export const IMPACT_CFG = {
   hole: 0.006, ring: 0.02, offset: 0.0012, tex: 64,
-  dust: { n: [6, 14], speed: [0.6, 2.4], spread: 0.55, life: [0.35, 0.9], size: [0.012, 0.05], alpha: 0.85 },
-  chip: { n: [2, 4], speed: [1.2, 3.2], spread: 0.8, life: [0.5, 0.9], size: 0.006 },
-  spark: { n: [3, 5], speed: [3, 7], spread: 0.9, life: [0.06, 0.14], size: 0.004, color: 0xffe2a8 },
+  dust: { n: [10, 18], speed: [0.5, 2.2], spread: 0.65, life: [0.8, 1.5], size: [0.024, 0.11], alpha: 0.88 },
+  chip: { n: [3, 5], speed: [1.3, 3.4], spread: 0.82, life: [0.5, 0.95], size: 0.0065 },
+  spark: { n: [7, 12], speed: [4.5, 10.5], spread: 0.95, life: [0.07, 0.16], size: [0.0055, 0.002], color: 0xffd07a },
   // dust colour per surface (pre-darkened: particles are unlit); 'clay' = map plaster
   surface: {
     plaster: { dust: 0xc9c5bd, chip: 0xd8d4cc }, clay: { dust: 0xc9c5bd, chip: 0xd8d4cc }, wood: { dust: 0xa8936f, chip: 0xb9a37f },

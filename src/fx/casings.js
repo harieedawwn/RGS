@@ -4,8 +4,8 @@ import { TIER } from '../core/settings.js';
 import { GROUP, groups } from '../world/physics.js';
 
 export const CASING_CFG = {
-  r: 0.0045, len: 0.019, mass: 0.008, color: 0xb08d57, metalness: 0.85, roughness: 0.35,
-  vel: { right: [2.2, 0.4], up: [1.6, 0.3], back: 0.4 }, spin: 25, life: 30,
+  r: 0.0045, len: 0.019, mass: 0.008, color: 0xc29e5e, metalness: 0.9, roughness: 0.24,
+  vel: { right: [2.2, 0.4], up: [1.6, 0.3], back: 0.4 }, spin: 34, ejectDelay: 0.020, life: 30,
   clink: { dv: 0.9, max: 2 }, friction: 0.5, restitution: 0.35,
   mag: { size: [0.021, 0.095, 0.045], center: [0, -0.056, 0.004], mass: 0.08, life: 10, drop: -0.6 },
 };
@@ -63,9 +63,13 @@ export function createCasings(phys, scene, { onClink } = {}) {
   const pool = createPool(phys, scene, TIER.pools.casings, () => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; return m; },
     () => R.ColliderDesc.cylinder(c.len / 2, c.r).setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }), c.mass,
     { friction: c.friction, restitution: c.restitution, dv: c.clink.dv, maxHits: c.clink.max, life: c.life, onHit: (it, dv) => onClink?.(it.mesh.position, dv, it.hits) });
-  const v = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion();
+  const v = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion(), qLive = new THREE.Quaternion();
   const P = { x: 0, y: 0, z: 0 }, Q = { x: 0, y: 0, z: 0, w: 1 }, V = { x: 0, y: 0, z: 0 }, W = { x: 0, y: 0, z: 0 };
-  return {
+  // Zero-allocation slide-synced ejection queue
+  const pending = new Float32Array(8);
+  let pendingCount = 0, queuedFresh = 0;
+
+  const api = {
     pool,
     /** port: Object3D on the gun; gunQ: gun world quaternion; base: shooter velocity (THREE.Vector3) */
     eject(port, gunQ, base) {
@@ -78,7 +82,33 @@ export function createCasings(phys, scene, { onClink } = {}) {
       W.x = v.x; W.y = v.y; W.z = v.z;
       pool.spawn(P, Q, V, W);
     },
+    queueEject(delay = c.ejectDelay) {
+      if (pendingCount < pending.length) {
+        pending[pendingCount++] = Math.max(0, delay);
+        queuedFresh++;
+      }
+    },
+    tickEject(dt, port, gunRoot, base, onPortOpen) {
+      const mature = pendingCount - queuedFresh;
+      queuedFresh = 0;
+      if (mature <= 0) return;
+      let i = 0, limit = mature;
+      while (i < limit) {
+        pending[i] -= dt;
+        if (pending[i] <= 0) {
+          gunRoot.getWorldQuaternion(qLive);
+          api.eject(port, qLive, base);
+          onPortOpen?.(port, qLive);
+          pending[i] = pending[--limit];
+          pending[limit] = pending[--pendingCount];
+        } else {
+          i++;
+        }
+      }
+    },
+    get pendingCount() { return pendingCount; },
   };
+  return api;
 }
 
 /** Dropped magazines: a copy of the pistol's magazine part becomes a physics body for `mag.life` seconds. */
